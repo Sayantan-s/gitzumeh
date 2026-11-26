@@ -1,0 +1,54 @@
+name: api
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/api/**', 'package.json', 'yarn.lock', '.github/workflows/api.yml']
+  pull_request:
+    paths: ['apps/api/**', 'package.json', 'yarn.lock', '.github/workflows/api.yml']
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: devtrack
+          POSTGRES_PASSWORD: devtrack
+          POSTGRES_DB: devtrack
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U devtrack" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://devtrack:devtrack@localhost:5432/devtrack
+      REDIS_URL: redis://localhost:6379
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      BETTER_AUTH_URL: http://localhost:3002
+      WEB_ORIGIN: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - name: Generate Prisma client
+        run: yarn workspace api db:generate
+      - name: Lint
+        run: yarn workspace api lint
+      - name: Typecheck
+        run: yarn workspace api check-types
+      - name: Unit tests
+        run: yarn workspace api test
+      - name: E2E tests (real Postgres + Redis, schema per file)
+        run: |
+          export TOKEN_ENCRYPTION_KEYS="v1:$(openssl rand -base64 32)"
+          yarn workspace api test:e2e
+      - name: Build
+        run: yarn workspace api build
