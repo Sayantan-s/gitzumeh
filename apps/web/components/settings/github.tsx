@@ -92,6 +92,17 @@ export function GitHubPanel() {
     }
   }
 
+  // Re-reads which repositories the GitHub App can see, e.g. after changing the installation.
+  async function refreshRepositories(a: GitHubAccount) {
+    try {
+      await api.post(`/workspaces/${ws}/github/accounts/${a.id}/repositories/sync`);
+      toast({ status: "success", title: "Refreshing repositories", description: "New ones appear under Repositories in a few seconds." });
+      setTimeout(() => void qc.invalidateQueries({ queryKey: key("repositories") }), 4000);
+    } catch (e) {
+      toast({ status: "error", title: "Couldn’t refresh repositories", description: errorMessage(e) });
+    }
+  }
+
   async function validate(a: GitHubAccount) {
     try {
       await api.post(`/workspaces/${ws}/github/accounts/${a.id}/validate`);
@@ -173,6 +184,7 @@ export function GitHubPanel() {
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-52">
+                      <DropdownMenuItem onSelect={() => refreshRepositories(a)}>Refresh repository list</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => validate(a)}>Check connection</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => (window.location.href = connectUrl(a.id))}>Reconnect</DropdownMenuItem>
                       <DropdownMenuSeparator />

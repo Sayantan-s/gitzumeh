@@ -123,10 +123,16 @@ export default function RepositoriesPage() {
                     {r.fullName}
                   </a>
                   {r.isPrivate ? <Lock aria-label="Private" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+                  {r.isFork ? <Tag>Fork</Tag> : null}
                   {r.isArchived ? <Tag>Archived</Tag> : null}
                 </div>
                 <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                  {r.isSelected ? `Synced ${relative(r.lastSyncedAt)}` : r.description || "Not tracked"}
+                  {[
+                    r.pushedAt ? `Updated ${relative(r.pushedAt)}` : null,
+                    r.isSelected ? `synced ${relative(r.lastSyncedAt)}` : r.description,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "Not tracked"}
                 </p>
               </div>
               <div className="flex w-14 justify-center">

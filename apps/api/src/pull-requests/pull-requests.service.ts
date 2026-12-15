@@ -69,7 +69,11 @@ export class PullRequestsService {
     const rows = await this.prisma.pullRequest.findMany({
       where,
       orderBy: [
-        { [q.sortBy]: { sort: q.sortOrder, nulls: 'last' } },
+        // Prisma accepts `nulls` only on nullable columns; of the sort keys, only
+        // mergedAtGithub is nullable (open PRs), and those sort after merged ones.
+        q.sortBy === 'mergedAtGithub'
+          ? { mergedAtGithub: { sort: q.sortOrder, nulls: 'last' } }
+          : { [q.sortBy]: q.sortOrder },
         { id: q.sortOrder },
       ],
       include: {

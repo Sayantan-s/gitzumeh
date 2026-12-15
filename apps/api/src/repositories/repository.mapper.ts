@@ -17,6 +17,7 @@ export function toRepositoryResponse(r: Repository) {
     isSelected: r.isSelected,
     aiAnalysisEnabled: r.aiAnalysisEnabled,
     lastSyncedAt: r.lastSyncedAt,
+    pushedAt: r.pushedAtGithub,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };

@@ -121,6 +121,11 @@ export class RepositoryDiscoveryService {
       isArchived: repo.archived ?? false,
       defaultBranch: repo.default_branch ?? null,
       htmlUrl: repo.html_url,
+      pushedAtGithub: repo.pushed_at
+        ? new Date(repo.pushed_at)
+        : repo.updated_at
+          ? new Date(repo.updated_at)
+          : null,
     };
     const repository = await this.prisma.repository.upsert({
       where: {
@@ -167,5 +172,7 @@ interface RepoPayload {
   archived?: boolean;
   default_branch?: string;
   html_url: string;
+  pushed_at?: string | null;
+  updated_at?: string | null;
   permissions?: Record<string, boolean>;
 }

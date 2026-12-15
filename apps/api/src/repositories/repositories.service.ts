@@ -39,7 +39,14 @@ export class RepositoriesService {
     };
     const rows = await this.prisma.repository.findMany({
       where,
-      orderBy: { id: 'asc' },
+      // Your own work first: forks and archived repositories sink to the bottom,
+      // and within each group the most recently pushed comes first.
+      orderBy: [
+        { isFork: 'asc' },
+        { isArchived: 'asc' },
+        { pushedAtGithub: { sort: 'desc', nulls: 'last' } },
+        { id: 'asc' },
+      ],
       ...idCursorArgs(q),
     });
     return toPage(rows, q.limit).map(toRepositoryResponse);

@@ -465,6 +465,8 @@ model Repository {
   isSelected         Boolean   @default(false)
   aiAnalysisEnabled  Boolean   @default(false)
   lastSyncedAt       DateTime?
+  /// Last push on GitHub (`pushed_at`), refreshed by discovery. Orders the repository list.
+  pushedAtGithub     DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   archivedAt         DateTime?
@@ -479,6 +481,7 @@ model Repository {
   @@unique([workspaceId, id])
   @@index([workspaceId, isSelected])
   @@index([workspaceId, fullName])
+  @@index([workspaceId, isFork, isArchived, pushedAtGithub])
 }
 
 model RepositoryAccess {

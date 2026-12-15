@@ -72,6 +72,8 @@ export interface Repository {
   isSelected: boolean;
   aiAnalysisEnabled: boolean;
   lastSyncedAt: string | null;
+  /** Last push on GitHub. */
+  pushedAt: string | null;
 }
 
 export type SyncStatus = "QUEUED" | "RUNNING" | "COMPLETED" | "PARTIAL" | "FAILED" | "CANCELLED";

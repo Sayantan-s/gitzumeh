@@ -25,6 +25,58 @@ describe('Auth and tenant isolation (e2e)', () => {
     expect(res.headers['x-request-id']).toMatch(/^req_/);
   });
 
+  it.each(['createdAtGithub', 'updatedAtGithub', 'mergedAtGithub'])(
+    'lists pull requests sorted by %s',
+    async (sortBy) => {
+      // `nulls` ordering is valid only on nullable columns; a required one used to 500.
+      const res = await ctx
+        .http()
+        .get(`/api/v1/workspaces/${alice.workspaceId}/pull-requests`)
+        .query({ sortBy, sortOrder: 'desc' })
+        .set('Cookie', alice.cookie)
+        .expect(200);
+      expect(res.body.data.map((p: { id: string }) => p.id)).toContain(
+        seeded.pr.id,
+      );
+    },
+  );
+
+  it('lists own repositories before forks and archived ones, latest push first', async () => {
+    const { prisma } = seeded;
+    const make = (name: string, extra: object) =>
+      prisma.repository.create({
+        data: {
+          workspaceId: alice.workspaceId,
+          githubRepositoryId: BigInt(Math.floor(Math.random() * 1e9)),
+          ownerLogin: 'alice',
+          name,
+          fullName: `alice/${name}`,
+          htmlUrl: `https://github.com/alice/${name}`,
+          ...extra,
+        },
+      });
+    const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+    await make('fork-new', { isFork: true, pushedAtGithub: day(30) });
+    await make('own-old', { pushedAtGithub: day(2) });
+    await make('archived', { isArchived: true, pushedAtGithub: day(29) });
+    await make('own-new', { pushedAtGithub: day(20) });
+    await make('own-never', {});
+
+    const res = await ctx
+      .http()
+      .get(`/api/v1/workspaces/${alice.workspaceId}/repositories`)
+      .query({ search: 'alice/' })
+      .set('Cookie', alice.cookie)
+      .expect(200);
+    expect(res.body.data.map((r: { name: string }) => r.name)).toEqual([
+      'own-new',
+      'own-old',
+      'own-never',
+      'archived',
+      'fork-new',
+    ]);
+  });
+
   it('rejects a forged session cookie', async () => {
     await ctx
       .http()
